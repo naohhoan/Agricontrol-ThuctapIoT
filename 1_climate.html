@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vi Khí Hậu</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-color: #5a8dee; /* CodiePie Blue */
+            --secondary-color: #697a8d;
+            --bg-color: #e2e6ea;
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        
+        /* Sidebar Styles */
+        #wrapper {
+            display: flex;
+            width: 100%;
+            align-items: stretch;
+            min-height: 100vh;
+        }
+        #sidebar-wrapper {
+            min-width: var(--sidebar-width);
+            max-width: var(--sidebar-width);
+            background-color: #2b3442; /* Dark Sidebar */
+            color: #fff;
+            transition: all 0.3s;
+            display: flex;
+            flex-direction: column;
+        }
+        .sidebar-heading {
+            padding: 1.5rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #fff;
+            text-align: center;
+            background: rgba(0,0,0,0.1);
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
+        .list-group-item {
+            background-color: transparent;
+            color: #a3aab5;
+            border: none;
+            padding: 1rem 1.5rem;
+            font-weight: 500;
+            text-decoration: none;
+        }
+        .list-group-item:hover, .list-group-item.active {
+            background-color: rgba(255,255,255,0.05);
+            color: #fff;
+            border-left: 4px solid var(--primary-color);
+        }
+        .list-group-item i {
+            width: 25px;
+        }
+
+        /* Content Wrapper */
+        #page-content-wrapper {
+            width: 100%;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Top Navbar */
+        .top-navbar {
+            background-color: #fff;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+            padding: 0.8rem 1.5rem;
+        }
+
+        /* Cards */
+        .card {
+            border: none;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 6px 0 rgba(67, 89, 113, 0.12);
+            margin-bottom: 1.5rem;
+            background: #fff;
+        }
+        .card-header {
+            background-color: transparent;
+            border-bottom: 1px solid #d9dee3;
+            padding: 1.2rem 1.5rem;
+            font-weight: 600;
+            color: #566a7f;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-body {
+            padding: 1.5rem;
+        }
+
+        /* Calendar Styles (Adapted) */
+        .date-selector-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .date-selector-header button {
+            background: none;
+            border: none;
+            color: var(--secondary-color);
+            font-size: 1.2rem;
+            cursor: pointer;
+            padding: 2px 5px;
+            transition: color 0.2s;
+        }
+        .date-selector-header button:hover {
+            color: var(--primary-color);
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 5px;
+            text-align: center;
+        }
+        .calendar-header {
+            font-weight: 600;
+            font-size: 0.85rem;
+            color: #a1acb8;
+        }
+        .calendar-day {
+            padding: 4px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            color: #566a7f;
+        }
+        .calendar-day:hover:not(.disabled) {
+            background-color: #e7e7ff;
+            color: var(--primary-color);
+        }
+        .calendar-day.disabled {
+            color: #d9dee3;
+            cursor: not-allowed;
+        }
+        .calendar-day.empty {
+            cursor: default;
+        }
+        .calendar-day.today {
+            background-color: #71dd37; /* Green */
+            color: #ffffff;
+            font-weight: bold;
+        }
+        .calendar-day.selected {
+            background-color: var(--primary-color);
+            color: #fff;
+            box-shadow: 0 2px 4px rgba(90, 141, 238, 0.4);
+            border: none;
+        }
+
+        /* Scrollbar */
+        #warning-history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+        #warning-history-list::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        #warning-history-list::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        /* Notification Badge */
+        .notification-icon {
+            position: relative;
+            cursor: pointer;
+            margin-left: 15px;
+            color: #697a8d;
+        }
+        #notification-badge {
+            position: absolute;
+            top: -5px;
+            right: -5px;
+            background-color: #ff3e1d;
+            color: white;
+            border-radius: 50%;
+            padding: 2px 5px;
+            font-size: 0.65rem;
+        }
+
+        /* Data Items Styling for Cards */
+        .data-item .card-body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+        }
+        .data-item .label {
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+        .data-item .value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        /* Notification Styles */
+        .notification-item { padding: 10px 15px; border-bottom: 1px solid #d9dee3; font-size: 0.9rem; }
+        .notification-item:last-child { border-bottom: none; }
+        .notification-item.active-alert {
+            background-color: #ffe0db;
+            color: #ff3e1d;
+        }
+        .notification-item.resolved {
+            background-color: #e8fadf;
+            color: #71dd37;
+        }
+    </style>
+</head>
+<body>
+
+<div id="wrapper">
+    <!-- Sidebar -->
+    <div id="sidebar-wrapper">
+        <div class="sidebar-heading">AgriControl</div>
+        <div class="list-group list-group-flush">
+            <a href="1_climate.html" class="list-group-item list-group-item-action active"><i class="fas fa-temperature-high me-2"></i> Vi Khí Hậu</a>
+            <a href="2_irrigation.html" class="list-group-item list-group-item-action"><i class="fas fa-water me-2"></i> Tưới Tiêu</a>
+            <a href="3_crops.html" class="list-group-item list-group-item-action"><i class="fas fa-seedling me-2"></i> Cây Trồng</a>
+            <a href="4_forecast.html" class="list-group-item list-group-item-action"><i class="fas fa-cloud-sun me-2"></i> Dự Báo</a>
+            <a href="5_resources.html" class="list-group-item list-group-item-action"><i class="fas fa-boxes me-2"></i> Tài Nguyên</a>
+            <a href="6_economics.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-line me-2"></i> Kinh Tế</a>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div id="page-content-wrapper">
+        <!-- Top Navbar -->
+        <nav class="navbar navbar-expand-lg top-navbar mb-4">
+            <div class="container-fluid">
+                <div class="d-flex align-items-center ms-auto">
+                    <div class="status-item me-3 text-success">
+                        <i class="fas fa-wifi me-1"></i> <span class="d-none d-md-inline">Đã kết nối</span>
+                    </div>
+                    <div id="current-time" class="status-item me-3 text-muted fw-bold small"></div>
+                    <div class="status-item notification-icon" id="notification-bell">
+                        <i class="far fa-bell fa-lg"></i>
+                        <span id="notification-badge">0</span>
+                        <div id="notification-panel" style="display:none; position: absolute; right: 0; top: 30px; background: white; border: 1px solid #ddd; padding: 10px; z-index: 1000; width: 300px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <div class="ms-3">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=5a8dee&color=fff" class="rounded-circle" width="35" height="35" alt="User">
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4">
+            <!-- Header & Filter -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h4 class="m-0 text-secondary">Dữ Liệu Môi Trường</h4>
+                <div class="d-flex align-items-center">
+                    <select id="areaSelector" class="form-select shadow-sm" style="width: auto;">
+                        <option value="khuA">Khu A</option>
+                        <option value="khuB">Khu B</option>
+                        <option value="khuC">Khu C</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Real-time Data Cards -->
+            <div class="row real-time-data-grid mb-4">
+                <!-- Note: Order preserved for JS compatibility -->
+                <div class="col-xl-3 col-md-4 col-6 data-item">
+                    <div class="card h-100 bg-primary bg-gradient text-white">
+                        <div class="card-body">
+                            <div class="label text-white-50">Nhiệt độ</div>
+                            <div class="value text-white">28°C</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-4 col-6 data-item">
+                    <div class="card h-100 bg-warning bg-gradient text-dark">
+                        <div class="card-body">
+                            <div class="label text-dark opacity-75">Ánh sáng</div>
+                            <div class="value text-dark">850 lux</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-4 col-6 data-item">
+                    <div class="card h-100 bg-info bg-gradient text-dark">
+                        <div class="card-body">
+                            <div class="label text-dark opacity-75">Tốc độ gió</div>
+                            <div class="value text-dark">2.5 m/s</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-4 col-6 data-item">
+                    <div class="card h-100 bg-success bg-gradient text-white">
+                        <div class="card-body">
+                            <div class="label text-white-50">Độ ẩm đất</div>
+                            <div class="value text-white">45%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span>BIỂU ĐỒ NHIỆT ĐỘ (24H)</span>
+                            <i class="fas fa-temperature-high text-muted"></i>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" style="position: relative; height:250px">
+                                <canvas id="tempChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span>BIỂU ĐỒ ĐỘ ẨM ĐẤT (24H)</span>
+                            <i class="fas fa-water text-muted"></i>
+                        </div>
+                        <div class="card-body">
+                            <div class="chart-container" style="position: relative; height:250px">
+                                <canvas id="soilHumidityChart"></canvas>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar & History Row -->
+            <div class="row">
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            LỊCH
+                        </div>
+                        <div class="card-body">
+                            <div id="date-selector" class="date-selector-container">
+                                <!-- JS will populate this -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6 mb-4">
+                    <div class="card h-100">
+                        <div class="card-header">
+                            <span>LỊCH SỬ CẢNH BÁO</span>
+                            <div>
+                                <button class="btn btn-sm btn-outline-danger py-0 px-2 me-2" onclick="clearWarningHistory()" style="font-size: 0.8rem;">Xóa lịch sử</button>
+                                <span class="badge bg-danger">Live</span>
+                            </div>
+                        </div>
+                        <div class="card-body p-0">
+                            <ul id="warning-history-list" class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                                <!-- JS will populate this -->
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    // ===== BIẾN TRẠNG THÁI CHÍNH =====
+    let selectedDate = new Date(); // Ngày đang được chọn để xem, mặc định là hôm nay
+    const today = new Date(); // Ngày hôm nay, dùng để so sánh
+    const historicalDataCache = {}; // Cache để lưu dữ liệu quá khứ đã tạo
+    let lastUpdateMinute = -1; // Dùng để kiểm tra và cập nhật mỗi phút
+
+    // Dữ liệu "sống" để mô phỏng thay đổi khi người dùng tương tác
+    // Cố gắng tải từ localStorage, nếu không có thì dùng giá trị mặc định
+    let liveFarmData = JSON.parse(localStorage.getItem('liveFarmData')) || {
+        khuA: { temp: 25, soilHumidity: 42, airHumidity: 68, lightIntensity: 850, windSpeed: 2.5 },
+        khuB: { temp: 26, soilHumidity: 30, airHumidity: 62, lightIntensity: 850, windSpeed: 2.5 },
+        khuC: { temp: 24, soilHumidity: 38, airHumidity: 65, lightIntensity: 850, windSpeed: 2.5 }
+    };
+    // Biến lưu trữ các cảnh báo đang hoạt động (không cần lưu vì nó sẽ được tạo lại)
+    let activeNotifications = []; // { id: 'khuA-soilMin', message: '...', status: 'active' }
+
+    // ===== DỮ LIỆU GIẢ CHO CẢ 3 KHU VỰC (Dữ liệu gốc cho cả ngày) =====
+    const masterFarmData = { 
+        khuA: {
+            temp: [25, 25, 26, 27, 28, 30, 31, 30, 29, 28, 27, 26, 25],
+            airHumidity: 68,
+            soilHumidity: [55, 54, 54, 53, 52, 50, 48, 47, 46, 45, 44, 43, 42]
+        },
+        khuB: {
+            temp: [26, 26, 27, 28, 29, 31, 32, 31, 30, 29, 28, 27, 26],
+            airHumidity: 62,
+            soilHumidity: [45, 44, 43, 42, 40, 38, 36, 35, 34, 33, 32, 31, 30]
+        },
+        khuC: {
+            temp: [24, 24, 25, 26, 27, 29, 30, 29, 28, 27, 26, 25, 24],
+            airHumidity: 65,
+            soilHumidity: [50, 49, 49, 48, 47, 45, 43, 42, 41, 40, 40, 39, 38]
+        }
+    };
+
+    // ===== CẤU HÌNH CHUNG CHO BIỂU ĐỒ =====
+    const chartOptions = {
+        maintainAspectRatio: false,
+        responsive: true,
+        plugins: {
+            legend: { display: false } // Ẩn legend vì chỉ có 1 dataset
+        },
+        scales: {
+            x: {
+                ticks: { color: '#475569' },
+                grid: { color: 'rgba(203, 213, 225, 0.5)' }
+            },
+            y: {
+                ticks: { color: '#475569' },
+                grid: { color: 'rgba(203, 213, 225, 0.5)' }
+            }
+        }
+    };
+
+    // ===== KHỞI TẠO BIỂU ĐỒ =====
+    const ctxTemp = document.getElementById('tempChart').getContext('2d');
+    const labels_24h = Array.from({length: 25}, (_, i) => `${i}:00`); // Nhãn 1h/lần
+    const tempChart = new Chart(ctxTemp, {
+        type: 'line',
+        data: { labels: labels_24h, datasets: [{ label: 'Nhiệt độ' }] },
+        options: { ...chartOptions, plugins: { ...chartOptions.plugins, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw}°C` } } } }
+    });
+
+    const ctxSoilHumidity = document.getElementById('soilHumidityChart').getContext('2d');
+    const soilHumidityChart = new Chart(ctxSoilHumidity, {
+        type: 'line',
+        data: { labels: labels_24h, datasets: [{ label: 'Độ ẩm đất' }] },
+        options: { ...chartOptions, plugins: { ...chartOptions.plugins, tooltip: { callbacks: { label: (c) => `${c.dataset.label}: ${c.raw}%` } } } }
+    });
+
+    function drawCharts(areaKey, displayLabels, displayTempData, displaySoilData) {
+        // Tạo gradient màu dựa trên nhiệt độ
+        const tempGradient = ctxTemp.createLinearGradient(0, 0, 0, tempChart.height);
+        tempGradient.addColorStop(1, '#38bdf8'); // Nhiệt độ thấp (xanh)
+        tempGradient.addColorStop(0.5, '#facc15'); // Nhiệt độ trung bình (vàng)
+        tempGradient.addColorStop(0, '#f87171'); // Nhiệt độ cao (đỏ)
+
+        // Cập nhật biểu đồ nhiệt độ
+        tempChart.data.labels = displayLabels;
+        tempChart.data.datasets[0].data = displayTempData;
+        tempChart.data.datasets[0].borderColor = tempGradient;
+        tempChart.data.datasets[0].backgroundColor = 'rgba(0,0,0,0)'; // Bỏ màu nền để gradient đường viền nổi bật
+        tempChart.data.datasets[0].fill = true;
+        tempChart.data.datasets[0].tension = 0.5; /* Tăng độ cong cho đường biểu đồ mượt hơn */
+        tempChart.update('none'); // Cập nhật không có animation để mượt hơn
+        
+        // Cập nhật biểu đồ độ ẩm đất
+        soilHumidityChart.data.labels = displayLabels; // SỬA LỖI: Dùng đúng nhãn đã được cập nhật
+        soilHumidityChart.data.datasets[0].data = displaySoilData;
+        soilHumidityChart.data.datasets[0].borderColor = tempGradient; // Dùng chung gradient màu với nhiệt độ
+        soilHumidityChart.data.datasets[0].backgroundColor = 'rgba(0,0,0,0)';
+        soilHumidityChart.data.datasets[0].fill = true;
+        soilHumidityChart.data.datasets[0].tension = 0.5; /* Tăng độ cong cho đường biểu đồ mượt hơn */
+        soilHumidityChart.update('none'); // Cập nhật không có animation
+    }    
+
+    // ===== HÀM TẠO THÔNG BÁO =====
+    function manageNotifications(notification) {
+        const notificationPanel = document.getElementById('notification-panel');
+        const notificationBadge = document.getElementById('notification-badge');
+        if (!notificationPanel || !notificationBadge) return; // Dừng lại nếu chưa có panel
+
+        const existingIndex = activeNotifications.findIndex(n => n.id === notification.id);
+
+        if (existingIndex > -1) {
+            if (notification.status === 'resolved') {
+                activeNotifications[existingIndex] = notification;
+            }
+        } else {
+            if (notification.status === 'active') {
+                activeNotifications.unshift(notification);
+            }
+        }
+
+        if (activeNotifications.length > 20) activeNotifications.pop();
+
+        localStorage.setItem('activeNotifications', JSON.stringify(activeNotifications));
+
+        if (notification.isHistoryEntry) {
+            const timeString = new Date().toLocaleTimeString('vi-VN');
+            const historyEntry = {
+                message: `${timeString}: ${notification.message}`,
+                status: notification.status
+            };
+            let warningHistory = JSON.parse(localStorage.getItem('warningHistory')) || [];
+            warningHistory.unshift(historyEntry);
+            if (warningHistory.length > 50) warningHistory.pop();
+            localStorage.setItem('warningHistory', JSON.stringify(warningHistory));
+            renderWarningHistory();
+        }
+    }
+
+    // ===== HÀM HIỂN THỊ LỊCH SỬ CẢNH BÁO =====
+    function renderWarningHistory() {
+        const historyList = document.getElementById('warning-history-list');
+        const warningHistory = JSON.parse(localStorage.getItem('warningHistory')) || [];
+        historyList.innerHTML = ''; // Xóa danh sách cũ
+        warningHistory.forEach(entry => {
+            const item = document.createElement('li');
+            item.className = 'list-group-item small notification-item'; // Bootstrap class + Custom class
+            if (typeof entry === 'object' && entry !== null) {
+                item.textContent = entry.message;
+                if (entry.status === 'active') item.classList.add('active-alert');
+                if (entry.status === 'resolved') item.classList.add('resolved');
+            } else {
+                item.textContent = entry;
+            }
+            historyList.appendChild(item);
+        });
+    }
+
+    // ===== HÀM XÓA LỊCH SỬ =====
+    window.clearWarningHistory = function() {
+        if (confirm('Bạn có chắc chắn muốn xóa toàn bộ lịch sử cảnh báo?')) {
+            localStorage.removeItem('warningHistory');
+            renderWarningHistory();
+        }
+    };
+
+    // ===== HÀM TẠO LỊCH CHỌN NGÀY =====
+    function renderDateSelector() {
+        const monthNames = ["Tháng 1", "Tháng 2", "Tháng 3", "Tháng 4", "Tháng 5", "Tháng 6",
+            "Tháng 7", "Tháng 8", "Tháng 9", "Tháng 10", "Tháng 11", "Tháng 12"
+        ];
+
+        // --- Tạo header ---
+        const dateSelectorHeader = document.createElement('div');
+        dateSelectorHeader.className = 'date-selector-header';
+        const monthYearText = `${monthNames[selectedDate.getMonth()]} ${selectedDate.getFullYear()}`;
+        dateSelectorHeader.innerHTML = `
+            <button id="prev-month-btn">←</button>
+            <span>${monthYearText}</span>
+            <button id="next-month-btn">→</button>
+        `;
+        const calendarContainer = document.getElementById('date-selector');
+        calendarContainer.innerHTML = '';
+        const calendarGrid = document.createElement('div');
+        calendarGrid.className = 'calendar-grid';
+
+        // --- Header (Thứ 2 -> CN) ---
+        const daysOfWeek = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+        daysOfWeek.forEach(day => {
+            const dayEl = document.createElement('div');
+            dayEl.className = 'calendar-header';
+            dayEl.textContent = day;
+            calendarGrid.appendChild(dayEl);
+        });
+
+        // --- Days ---
+        const month = selectedDate.getMonth();
+        const year = selectedDate.getFullYear();
+        const firstDayOfMonth = new Date(year, month, 1);
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        // getDay() trả về 0 cho CN, 1 cho T2. Chuyển thành 0 cho T2, 6 cho CN.
+        const startDayOfWeek = (firstDayOfMonth.getDay() + 6) % 7; 
+
+        // Ô trống đầu lịch
+        for (let i = 0; i < startDayOfWeek; i++) {
+            calendarGrid.innerHTML += `<div class="calendar-day empty"></div>`;
+        }
+
+        // Điền các ngày
+        const sevenDaysAgo = new Date();
+        sevenDaysAgo.setDate(today.getDate() - 7);
+
+        for (let i = 1; i <= daysInMonth; i++) {
+            const date = new Date(year, month, i);
+            const dateStr = date.toISOString().split('T')[0];
+            const dayEl = document.createElement('div');
+            dayEl.className = 'calendar-day';
+            dayEl.textContent = i;
+
+            // So sánh ngày tháng năm để tránh lỗi múi giờ
+            const isSameAsToday = date.getFullYear() === today.getFullYear() && date.getMonth() === today.getMonth() && date.getDate() === today.getDate();
+            const isSameAsSelected = date.getFullYear() === selectedDate.getFullYear() && date.getMonth() === selectedDate.getMonth() && date.getDate() === selectedDate.getDate();
+            const isBeforeSevenDaysAgo = date < new Date(sevenDaysAgo.getFullYear(), sevenDaysAgo.getMonth(), sevenDaysAgo.getDate());
+
+            if (date > today || isBeforeSevenDaysAgo) {
+                dayEl.classList.add('disabled');
+            } else {
+                if (isSameAsToday) dayEl.classList.add('today');
+                if (isSameAsSelected) dayEl.classList.add('selected');
+                dayEl.addEventListener('click', () => {
+                    selectedDate = new Date(date.setHours(12)); // Dùng trực tiếp object date, set giờ để tránh lỗi
+                    renderDateSelector();
+                    updateDashboard();
+                });
+            }
+            calendarGrid.appendChild(dayEl);
+        }
+        calendarContainer.appendChild(calendarGrid);
+    
+        // --- Thêm header vào container ---
+        calendarContainer.prepend(dateSelectorHeader);
+    
+        // --- Gắn sự kiện cho nút chuyển tháng ---
+        document.getElementById('prev-month-btn').addEventListener('click', () => {
+            selectedDate.setMonth(selectedDate.getMonth() - 1);
+            renderDateSelector();
+            // updateDashboard() sẽ được gọi trong renderDateSelector nếu cần
+        });
+        document.getElementById('next-month-btn').addEventListener('click', () => {
+            selectedDate.setMonth(selectedDate.getMonth() + 1);
+            renderDateSelector();
+            // updateDashboard() sẽ được gọi trong renderDateSelector nếu cần
+        });
+    }
+
+    // ===== HÀM TẠO DỮ LIỆU NGẪU NHIÊN CHO NGÀY CŨ =====
+    function generateRandomData(baseData) {
+        const randomFactor = () => (Math.random() - 0.5) * 2; // -1 to 1
+        const newTemp = baseData.temp.map(t => parseFloat((t + randomFactor()).toFixed(1)));
+        const newSoil = baseData.soilHumidity.map(s => Math.max(0, Math.min(100, parseFloat((s + randomFactor() * 3).toFixed(1)))));
+        return { ...baseData, temp: newTemp, soilHumidity: newSoil };
+    }
+
+    // ===== HÀM LẤY DỮ LIỆU (TỪ CACHE HOẶC TẠO MỚI) =====
+    function getChartData(areaKey, date) {
+        const dateStr = date.toISOString().split('T')[0];
+        const cacheKey = `${dateStr}-${areaKey}`;
+
+        if (historicalDataCache[cacheKey]) {
+            return historicalDataCache[cacheKey];
+        }
+
+        const baseData = masterFarmData[areaKey];
+        const newData = generateRandomData(baseData);
+        historicalDataCache[cacheKey] = newData;
+        return newData;
+    }
+
+    // ===== HÀM CẬP NHẬT CHÍNH =====
+    function updateDashboard() {
+        const areaKey = document.getElementById('areaSelector').value;
+        const now = new Date();
+        const isToday = selectedDate.getFullYear() === today.getFullYear() &&
+                        selectedDate.getMonth() === today.getMonth() &&
+                        selectedDate.getDate() === today.getDate();
+
+        let displayLabels = [];
+        let displayTempData = [];
+        let displaySoilData = [];
+        let data;
+
+        if (isToday) {
+            // --- LOGIC CHO NGÀY HIỆN TẠI (CẬP NHẬT TỪNG PHÚT) ---
+            data = masterFarmData[areaKey];
+            const currentHour = now.getHours();
+
+            // Tạo nhãn và dữ liệu chi tiết theo giờ
+            for (let h = 0; h <= currentHour; h++) {
+                const prevIndex = Math.floor(h / 2);
+                const nextIndex = prevIndex + 1;
+
+                if (nextIndex < data.temp.length) {
+                    const progress = (h % 2) / 2;
+
+                    const interpolatedTemp = data.temp[prevIndex] + (data.temp[nextIndex] - data.temp[prevIndex]) * progress;
+                    const interpolatedSoil = data.soilHumidity[prevIndex] + (data.soilHumidity[nextIndex] - data.soilHumidity[prevIndex]) * progress;
+
+                    displayLabels.push(`${h}:00`);
+                    displayTempData.push(interpolatedTemp);
+                    displaySoilData.push(interpolatedSoil);
+                }
+            }
+        } else {
+            // --- LOGIC CHO NGÀY CŨ (HIỂN THỊ ĐỦ 24H) ---
+            data = getChartData(areaKey, selectedDate);
+            displayLabels = Array.from({length: 25}, (_, i) => `${i}:00`);
+            
+            // Nội suy để có 25 điểm dữ liệu (0h -> 24h)
+            for(let h = 0; h <= 24; h++) {
+                const prevIndex = Math.floor(h / 2);
+                const nextIndex = prevIndex + 1;
+                 if (nextIndex < data.temp.length) {
+                    const progress = (h % 2) / 2;
+                    const interpolatedTemp = data.temp[prevIndex] + (data.temp[nextIndex] - data.temp[prevIndex]) * progress;
+                    const interpolatedSoil = data.soilHumidity[prevIndex] + (data.soilHumidity[nextIndex] - data.soilHumidity[prevIndex]) * progress;
+                    displayTempData.push(interpolatedTemp);
+                    displaySoilData.push(interpolatedSoil);
+                 } else { // Xử lý điểm cuối cùng
+                    displayTempData.push(data.temp[prevIndex]);
+                    displaySoilData.push(data.soilHumidity[prevIndex]);
+                 }
+            }
+        }
+
+        // Vẽ lại biểu đồ
+        drawCharts(areaKey, displayLabels, displayTempData, displaySoilData);
+    }
+
+    // ===== HÀM CẬP NHẬT ĐỒNG HỒ VÀ KIỂM TRA CẬP NHẬT PHÚT =====
+    function timeLoop() {
+        const timeEl = document.getElementById('current-time'); 
+        const now = new Date(); 
+ 
+        if (timeEl) { 
+            const options = { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' }; 
+            let formattedDate = now.toLocaleString('vi-VN', options).replace('lúc', ','); 
+            timeEl.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1); 
+        }
+
+        // Chỉ cập nhật dashboard nếu là ngày hôm nay và phút đã thay đổi
+        const isToday = selectedDate.getFullYear() === today.getFullYear() &&
+                        selectedDate.getMonth() === today.getMonth() &&
+                        selectedDate.getDate() === today.getDate();
+        if (isToday && now.getMinutes() !== lastUpdateMinute) {
+            lastUpdateMinute = now.getMinutes();
+            updateDashboard();
+        }
+
+        // ===== MÔ PHỎNG THAY ĐỔI & KIỂM TRA NGƯỠNG CHO TẤT CẢ CÁC KHU (CHẠY MỖI GIÂY) =====
+        const controlState = JSON.parse(localStorage.getItem('controlState')) || {};
+        const allAreas = ['khuA', 'khuB', 'khuC'];
+
+        allAreas.forEach(areaKey => {
+            const areaControlState = controlState[areaKey] || {};
+            const cropSettings = JSON.parse(localStorage.getItem(`cropSettings-${areaKey}`));
+
+            // --- ĐỒNG BỘ DỮ LIỆU THỰC TẾ VỚI BIỂU ĐỒ ---
+            // Lấy dữ liệu gốc từ masterFarmData dựa trên giờ hiện tại
+            const data = masterFarmData[areaKey];
+            const now = new Date();
+            const timeFloat = now.getHours() + now.getMinutes() / 60;
+            
+            // Nội suy nhiệt độ cơ bản từ dữ liệu biểu đồ (2 giờ/lần)
+            const prevIndex = Math.floor(timeFloat / 2);
+            const nextIndex = Math.min(prevIndex + 1, data.temp.length - 1);
+            const progress = (timeFloat % 2) / 2;
+            let baseTemp = data.temp[prevIndex] + (data.temp[nextIndex] - data.temp[prevIndex]) * progress;
+
+            // --- Mô phỏng các thông số môi trường ---
+            // 1. Nhiệt độ: Cơ bản +/- tác động thiết bị
+            let tempOffset = 0;
+            if (areaControlState.heater > 0) {
+                tempOffset += (areaControlState.heater / 100) * 5; // Sưởi tăng tối đa 5 độ
+            }
+            if (areaControlState.vent > 0) {
+                tempOffset -= (areaControlState.vent / 100) * 3; // Thông gió giảm tối đa 3 độ
+            }
+            liveFarmData[areaKey].temp = baseTemp + tempOffset;
+
+            // 2. Độ ẩm đất
+            if (areaControlState.water || areaControlState.nutrient) {
+                liveFarmData[areaKey].soilHumidity = Math.min(100, liveFarmData[areaKey].soilHumidity + 0.1);
+            } else {
+                // Tốc độ bay hơi phụ thuộc vào thời gian (nắng nóng giảm nhanh hơn)
+                const h = now.getHours();
+                let evap = 0.005; // Ban đêm: giảm rất chậm
+                if (h >= 10 && h <= 15) evap = 0.025; // Trưa nắng: giảm nhanh
+                else if (h >= 6 && h <= 18) evap = 0.01; // Sáng/Chiều: giảm vừa
+                liveFarmData[areaKey].soilHumidity = Math.max(10, liveFarmData[areaKey].soilHumidity - evap);
+            }
+
+            // 3. Các thông số khác
+            // Cường độ ánh sáng: Tự nhiên (theo giờ) + Đèn
+            const currentHour = now.getHours();
+            let naturalLight = 0;
+            if (currentHour >= 6 && currentHour <= 18) {
+                naturalLight = 15000 * (1 - Math.pow((currentHour - 12) / 6, 2)); // Parabol đỉnh lúc 12h
+                if (naturalLight < 0) naturalLight = 0;
+            }
+            const lightVal = (areaControlState.light === true) ? 100 : (parseFloat(areaControlState.light) || 0);
+            const artificialLight = (lightVal / 100) * 10000;
+            liveFarmData[areaKey].lightIntensity = naturalLight + artificialLight + Math.random() * 50;
+            
+            // Tốc độ gió tỷ lệ với thanh trượt cửa thông gió
+            liveFarmData[areaKey].windSpeed = (areaControlState.vent / 100) * 5 + Math.random() * 0.2; // Max 5 m/s + nhiễu
+            // Độ ẩm không khí: Giảm khi sưởi/thông gió, tăng khi tưới
+            if (areaControlState.heater > 20 || areaControlState.vent > 50) liveFarmData[areaKey].airHumidity -= 0.05;
+            if (areaControlState.water) liveFarmData[areaKey].airHumidity += 0.02;
+            else liveFarmData[areaKey].airHumidity -= 0.01; // Tự khô
+
+            // Giới hạn giá trị trong khoảng hợp lý
+            liveFarmData[areaKey].lightIntensity = Math.max(0, liveFarmData[areaKey].lightIntensity);
+            liveFarmData[areaKey].windSpeed = Math.max(0, liveFarmData[areaKey].windSpeed);
+            liveFarmData[areaKey].airHumidity = Math.max(30, Math.min(99, liveFarmData[areaKey].airHumidity));
+
+            // Cập nhật giá trị hiển thị nếu đang xem khu vực này
+            const currentSelectedArea = document.getElementById('areaSelector').value;
+            if (areaKey === currentSelectedArea) {
+                document.querySelector('.data-item:nth-child(1) .value').textContent = `${liveFarmData[areaKey].temp.toFixed(1)}°C`; // Nhiệt độ
+                document.querySelector('.data-item:nth-child(2) .value').textContent = `${liveFarmData[areaKey].lightIntensity.toFixed(0)} lux`; // Ánh sáng
+                document.querySelector('.data-item:nth-child(3) .value').textContent = `${liveFarmData[areaKey].windSpeed.toFixed(1)} m/s`; // Gió
+                document.querySelector('.data-item:nth-child(4) .value').textContent = `${liveFarmData[areaKey].soilHumidity.toFixed(1)}%`;
+                
+                // Cập nhật điểm cuối cùng của biểu đồ để khớp với giá trị thực tế
+                const lastIdx = tempChart.data.datasets[0].data.length - 1;
+                if (lastIdx >= 0) {
+                    tempChart.data.datasets[0].data[lastIdx] = liveFarmData[areaKey].temp;
+                    tempChart.update('none'); // Cập nhật biểu đồ không animation
+                }
+            }
+
+            // --- Kiểm tra ngưỡng cho từng khu ---
+            if (!cropSettings) return;
+
+            const currentTemp = liveFarmData[areaKey].temp;
+            const currentSoil = liveFarmData[areaKey].soilHumidity;
+
+            const checkThreshold = (type, condition, resolvedCondition, alertMessage, resolvedMessage) => {
+                const id = `${areaKey}-${type}`;
+                const existing = activeNotifications.find(n => n.id === id && n.status === 'active');
+
+                if (condition && !existing) {
+                    // Nếu vi phạm và chưa có cảnh báo, tạo cảnh báo mới
+                    manageNotifications({
+                        id: id,
+                        message: alertMessage,
+                        action: 'navigate:2_irrigation.html',
+                        status: 'active', // Trạng thái mới là 'active'
+                        isHistoryEntry: true // Đánh dấu để lưu vào lịch sử
+                    });
+                } else if (existing && resolvedCondition) {
+                    // Nếu có cảnh báo và điều kiện đã được giải quyết, cập nhật nó
+                    manageNotifications({
+                        id: id,
+                        message: resolvedMessage,
+                        status: 'resolved', // Trạng thái mới là 'resolved'
+                        isHistoryEntry: true
+                    });
+                }
+            };
+
+            // Độ ẩm đất quá thấp
+            checkThreshold('soilMin',
+                currentSoil < parseFloat(cropSettings.soilMin),
+                currentSoil >= parseFloat(cropSettings.soilMin),
+                `[CẢNH BÁO] Độ ẩm đất ${areaKey} quá thấp (${currentSoil.toFixed(1)}%)`,
+                `[CẢNH BÁO] Độ ẩm đất ${areaKey} quá thấp (${currentSoil.toFixed(1)}%)`,
+                `[OK] Độ ẩm đất ${areaKey} đã ổn định.`
+            );
+
+            // Độ ẩm đất quá cao
+            checkThreshold('soilMax',
+                currentSoil > parseFloat(cropSettings.soilMax),
+                currentSoil <= parseFloat(cropSettings.soilMax),
+                `[CẢNH BÁO] Độ ẩm đất ${areaKey} quá cao (${currentSoil.toFixed(1)}%)`,
+                `[CẢNH BÁO] Độ ẩm đất ${areaKey} quá cao (${currentSoil.toFixed(1)}%)`,
+                `[OK] Độ ẩm đất ${areaKey} đã ổn định.`
+            );
+
+            // Nhiệt độ quá cao
+            checkThreshold('tempMax',
+                currentTemp > parseFloat(cropSettings.tempMax),
+                currentTemp <= parseFloat(cropSettings.tempMax),
+                `[CẢNH BÁO] Nhiệt độ ${areaKey} quá cao (${currentTemp.toFixed(1)}°C)`,
+                `[CẢNH BÁO] Nhiệt độ ${areaKey} quá cao (${currentTemp.toFixed(1)}°C)`,
+                `[OK] Nhiệt độ ${areaKey} đã ổn định.`
+            );
+
+            // Nhiệt độ quá thấp
+            checkThreshold('tempMin',
+                currentTemp < parseFloat(cropSettings.tempMin),
+                currentTemp >= parseFloat(cropSettings.tempMin),
+                `[CẢNH BÁO] Nhiệt độ ${areaKey} quá thấp (${currentTemp.toFixed(1)}°C)`,
+                `[CẢNH BÁO] Nhiệt độ ${areaKey} quá thấp (${currentTemp.toFixed(1)}°C)`,
+                `[OK] Nhiệt độ ${areaKey} đã ổn định.`
+            );
+        });
+
+        // Lưu trạng thái mô phỏng mới nhất vào localStorage
+        localStorage.setItem('liveFarmData', JSON.stringify(liveFarmData));
+    }
+
+    // ===== SỰ KIỆN THAY ĐỔI KHU VỰC =====
+    const areaSelector = document.getElementById('areaSelector');
+    areaSelector.addEventListener('change', (event) => {
+        updateDashboard(); // Cập nhật ngay khi đổi khu vực
+    });
+
+    // ===== KHỞI TẠO BAN ĐẦU =====
+    activeNotifications = JSON.parse(localStorage.getItem('activeNotifications')) || []; // Tải lại trạng thái thông báo
+    
+    // Lắng nghe sự kiện xóa thông báo từ notifications.js để đồng bộ
+    window.addEventListener('notificationsCleared', () => {
+        activeNotifications = [];
+    });
+
+    renderDateSelector(); // Vẽ lịch
+    renderWarningHistory(); // Hiển thị lịch sử cảnh báo đã lưu
+    updateDashboard(); // Cập nhật dashboard lần đầu
+    setInterval(timeLoop, 1000); // Bắt đầu vòng lặp thời gian
+});
+</script>
+<script src="notifications.js"></script>
+
+</body>
+</html>

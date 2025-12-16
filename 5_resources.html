@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tài Nguyên</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-color: #5a8dee;
+            --secondary-color: #697a8d;
+            --bg-color: #e2e6ea;
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        #wrapper { display: flex; width: 100%; align-items: stretch; min-height: 100vh; }
+        #sidebar-wrapper { min-width: var(--sidebar-width); max-width: var(--sidebar-width); background-color: #2b3442; color: #fff; transition: all 0.3s; display: flex; flex-direction: column; }
+        .sidebar-heading { padding: 1.5rem; font-size: 1.5rem; font-weight: bold; color: #fff; text-align: center; background: rgba(0,0,0,0.1); letter-spacing: 1px; margin-bottom: 1rem; }
+        .list-group-item { background-color: transparent; color: #a3aab5; border: none; padding: 1rem 1.5rem; font-weight: 500; text-decoration: none; }
+        .list-group-item:hover, .list-group-item.active { background-color: rgba(255,255,255,0.05); color: #fff; border-left: 4px solid var(--primary-color); }
+        .list-group-item i { width: 25px; }
+        #page-content-wrapper { width: 100%; display: flex; flex-direction: column; }
+        .top-navbar { background-color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 0.8rem 1.5rem; }
+        .card { border: none; border-radius: 0.5rem; box-shadow: 0 2px 6px 0 rgba(67, 89, 113, 0.12); margin-bottom: 1.5rem; background: #fff; }
+        .card-header { background-color: transparent; border-bottom: 1px solid #d9dee3; padding: 1.2rem 1.5rem; font-weight: 600; color: #566a7f; display: flex; justify-content: space-between; align-items: center; }
+        .card-body { padding: 1.5rem; }
+        .notification-icon { position: relative; cursor: pointer; margin-left: 15px; color: #697a8d; }
+        #notification-badge { position: absolute; top: -5px; right: -5px; background-color: #ff3e1d; color: white; border-radius: 50%; padding: 2px 5px; font-size: 0.65rem; }
+
+        /* Notification Styles */
+        .notification-item { padding: 10px 15px; border-bottom: 1px solid #d9dee3; font-size: 0.9rem; }
+        .notification-item:last-child { border-bottom: none; }
+        .notification-item.active-alert {
+            background-color: #ffe0db;
+            color: #ff3e1d;
+        }
+        .notification-item.resolved {
+            background-color: #e8fadf;
+            color: #71dd37;
+        }
+    </style>
+</head>
+<body>
+
+<div id="wrapper">
+    <!-- Sidebar -->
+    <div id="sidebar-wrapper">
+        <div class="sidebar-heading">AgriControl</div>
+        <div class="list-group list-group-flush">
+            <a href="1_climate.html" class="list-group-item list-group-item-action"><i class="fas fa-temperature-high me-2"></i> Vi Khí Hậu</a>
+            <a href="2_irrigation.html" class="list-group-item list-group-item-action"><i class="fas fa-water me-2"></i> Tưới Tiêu</a>
+            <a href="3_crops.html" class="list-group-item list-group-item-action"><i class="fas fa-seedling me-2"></i> Cây Trồng</a>
+            <a href="4_forecast.html" class="list-group-item list-group-item-action"><i class="fas fa-cloud-sun me-2"></i> Dự Báo</a>
+            <a href="5_resources.html" class="list-group-item list-group-item-action active"><i class="fas fa-boxes me-2"></i> Tài Nguyên</a>
+            <a href="6_economics.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-line me-2"></i> Kinh Tế</a>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div id="page-content-wrapper">
+        <!-- Top Navbar -->
+        <nav class="navbar navbar-expand-lg top-navbar mb-4">
+            <div class="container-fluid">
+                <div class="d-flex align-items-center ms-auto">
+                    <div class="status-item me-3 text-success">
+                        <i class="fas fa-wifi me-1"></i> <span class="d-none d-md-inline">Đã kết nối</span>
+                    </div>
+                    <div id="current-time" class="status-item me-3 text-muted fw-bold small"></div>
+                    <div class="status-item notification-icon" id="notification-bell">
+                        <i class="far fa-bell fa-lg"></i>
+                        <span id="notification-badge">0</span>
+                        <div id="notification-panel" style="display:none; position: absolute; right: 0; top: 30px; background: white; border: 1px solid #ddd; padding: 10px; z-index: 1000; width: 300px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <div class="ms-3">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=5a8dee&color=fff" class="rounded-circle" width="35" height="35" alt="User">
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4">
+            <div class="row">
+            <div class="col-lg-8 mb-4">
+                <div class="card h-100">
+                <div class="card-header">
+                    <span>TIÊU THỤ NĂNG LƯỢNG & NƯỚC</span>
+                    <div>
+                        <button class="btn btn-sm btn-outline-secondary active" id="view-day-btn">Theo Ngày</button>
+                        <button class="btn btn-sm btn-outline-secondary" id="view-month-btn">Theo Tháng</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-center mb-3" id="energy-title">Điện năng: 85 kWh</h6>
+                        <div class="chart-container" style="position: relative; height:180px">
+                            <canvas id="energyChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-center mb-3" id="water-title">Nước: 2,400 Lít</h6>
+                        <div class="chart-container" style="position: relative; height:180px">
+                            <canvas id="waterChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+                </div>
+                </div>
+            </div>
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100">
+                <div class="card-header">ĐỊNH LƯỢNG TƯỚI DINH DƯỠNG</div>
+                <div class="card-body">
+                <div class="mb-3">
+                    <label for="dosage-npk" class="form-label">Định lượng NPK (gam / 100L nước)</label>
+                    <input type="number" id="dosage-npk" class="form-control" value="150">
+                </div>
+                <button class="btn btn-primary w-100 mb-4" onclick="saveDosage()">Lưu định lượng</button>
+                <h6 class="mb-3" id="usage-title">Tiêu thụ hôm nay</h6>
+                <table class="table table-borderless">
+                    <tr><td>Nước tưới DD:</td><td id="nutrient-water-usage">350 Lít</td></tr>
+                    <tr><td>Phân bón NPK:</td><td id="npk-usage">525 gram</td></tr>
+                </table>
+                </div>
+                </div>
+            </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">QUẢN LÝ KHO VẬT TƯ</div>
+                <div class="card-body">
+                <div class="row">
+                    <!-- Form nhập liệu -->
+                    <div class="col-md-4 mb-4">
+                        <div class="card bg-light border h-100">
+                        <div class="card-header border-bottom">Nhập/Cập nhật vật tư</div>
+                        <div class="card-body">
+                        <div class="mb-3">
+                            <label for="item-type" class="form-label">Loại hàng</label>
+                            <select id="item-type" class="form-select">
+                                <option value="Hạt giống">Hạt giống</option>
+                                <option value="Phân bón">Phân bón</option>
+                                <option value="Thuốc BVTV">Thuốc BVTV</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="item-name" class="form-label">Tên hàng</label>
+                            <input type="text" id="item-name" class="form-control" placeholder="VD: Rau xà lách Lollo">
+                        </div>
+                        <div class="row">
+                            <div class="col-6 mb-3">
+                                <label for="item-quantity" class="form-label">Số lượng</label>
+                                <input type="number" id="item-quantity" class="form-control" placeholder="VD: 100">
+                            </div>
+                            <div class="col-6 mb-3">
+                                <label for="item-unit" class="form-label">Đơn vị</label>
+                                <input type="text" id="item-unit" class="form-control" placeholder="VD: hạt, kg, lít">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary w-100" onclick="addItemToStock()">Thêm/Cập nhật kho</button>
+                        </div>
+                        </div>
+                    </div>
+                    <!-- Bảng tồn kho -->
+                    <div class="col-md-8">
+                        <h6 class="mb-3">Danh sách tồn kho</h6>
+                        <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead><tr><th>Loại hàng</th><th>Tên hàng</th><th>Tồn kho</th><th>Hành động</th></tr></thead>
+                            <tbody id="inventory-table-body">
+                                <!-- Dữ liệu kho sẽ được chèn vào đây -->
+                            </tbody>
+                        </table>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== KHỞI TẠO BIỂU ĐỒ =====
+    const chartOptions = {
+        responsive: true,
+        plugins: {
+            legend: { 
+                position: 'top', 
+                align: 'start', /* Căn trái chú thích */
+                labels: { color: '#566a7f' } 
+            }
+        }
+    };
+    const energyChart = new Chart(document.getElementById('energyChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Điện lưới', 'Năng lượng mặt trời'],
+            datasets: [{
+                data: [60, 25], // Dữ liệu giả
+                backgroundColor: ['#f87171', '#facc15'],
+            }]
+        },
+        options: chartOptions
+    });
+    const waterChart = new Chart(document.getElementById('waterChart'), {
+        type: 'doughnut',
+        data: {
+            labels: ['Tưới tiêu', 'Sinh hoạt'],
+            datasets: [{
+                data: [2250, 150], // Dữ liệu giả
+                backgroundColor: ['#38bdf8', '#818cf8'],
+            }]
+        },
+        options: chartOptions
+    });
+
+    // ===== QUẢN LÝ KHO & ĐỊNH LƯỢNG =====
+    function saveDosage() {
+        const dosage = document.getElementById('dosage-npk').value;
+        localStorage.setItem('npkDosage', dosage);
+        calculateUsage();
+        alert('Đã lưu định lượng NPK!');
+    }
+
+    function calculateUsage() {
+        const dosage = parseFloat(localStorage.getItem('npkDosage')) || 150;
+        const waterUsage = parseFloat(document.getElementById('nutrient-water-usage').textContent); // Lấy từ bảng
+        const npkUsage = (waterUsage / 100) * dosage;
+        document.getElementById('npk-usage').textContent = `${npkUsage.toFixed(0)} gram`;
+    }
+
+    function addItemToStock() {
+        const type = document.getElementById('item-type').value;
+        const name = document.getElementById('item-name').value.trim();
+        const quantity = parseFloat(document.getElementById('item-quantity').value);
+        const unit = document.getElementById('item-unit').value.trim();
+
+        if (!name || !unit || isNaN(quantity) || quantity <= 0) {
+            alert('Vui lòng điền đầy đủ và chính xác thông tin vật tư!');
+            return;
+        }
+
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        
+        // Tìm xem vật tư đã tồn tại chưa (dựa trên tên và đơn vị)
+        const existingItemIndex = inventory.findIndex(item => item.name.toLowerCase() === name.toLowerCase() && item.unit.toLowerCase() === unit.toLowerCase());
+
+        if (existingItemIndex > -1) {
+            // Nếu đã có, cộng dồn số lượng
+            inventory[existingItemIndex].quantity += quantity;
+        } else {
+            // Nếu chưa có, thêm mới
+            inventory.push({ type, name, quantity, unit });
+        }
+
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        renderInventoryTable();
+        alert('Đã cập nhật kho thành công!');
+        // Xóa các ô nhập liệu
+        document.getElementById('item-name').value = '';
+        document.getElementById('item-quantity').value = '';
+        document.getElementById('item-unit').value = '';
+    }
+
+    function renderInventoryTable() {
+        const inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        const tableBody = document.getElementById('inventory-table-body');
+        tableBody.innerHTML = ''; // Xóa bảng cũ
+
+        inventory.forEach(item => {
+            const row = tableBody.insertRow();
+            row.innerHTML = `
+                <td>${item.type}</td>
+                <td>${item.name}</td>
+                <td><strong>${item.quantity.toLocaleString()}</strong> ${item.unit}</td>
+                <td>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-primary" onclick="useItem(${inventory.indexOf(item)})">Xuất</button>
+                        <button class="btn btn-secondary" onclick="editItem(${inventory.indexOf(item)})">Sửa</button>
+                        <button class="btn btn-danger" onclick="deleteItem(${inventory.indexOf(item)})">Xóa</button>
+                    </div>
+                </td>
+            `;
+        });
+    }
+
+    function useItem(index) {
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        const item = inventory[index];
+        if (!item) return;
+
+        const quantityToUse = prompt(`Nhập số lượng "${item.name}" cần xuất kho:`, "1");
+        if (quantityToUse === null) return; // Người dùng bấm Cancel
+
+        const numQuantity = parseFloat(quantityToUse);
+        if (isNaN(numQuantity) || numQuantity <= 0) {
+            alert("Số lượng xuất kho phải là một số dương.");
+            return;
+        }
+
+        if (numQuantity > item.quantity) {
+            alert(`Số lượng xuất kho (${numQuantity}) không thể lớn hơn số lượng tồn kho (${item.quantity}).`);
+            return;
+        }
+
+        // Trừ số lượng và cập nhật lại
+        item.quantity -= numQuantity;
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        renderInventoryTable(); // Vẽ lại bảng
+        alert(`Đã xuất ${numQuantity} ${item.unit} ${item.name}. Tồn kho còn lại: ${item.quantity} ${item.unit}.`);
+    }
+
+    function deleteItem(index) {
+        if (!confirm('Bạn có chắc chắn muốn xóa vật tư này khỏi kho?')) {
+            return;
+        }
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        inventory.splice(index, 1); // Xóa 1 phần tử tại vị trí index
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        renderInventoryTable();
+    }
+
+    function editItem(index) {
+        let inventory = JSON.parse(localStorage.getItem('inventory')) || [];
+        const itemToEdit = inventory[index];
+
+        if (!itemToEdit) return;
+
+        // Điền thông tin vào form
+        document.getElementById('item-type').value = itemToEdit.type;
+        document.getElementById('item-name').value = itemToEdit.name;
+        document.getElementById('item-quantity').value = itemToEdit.quantity;
+        document.getElementById('item-unit').value = itemToEdit.unit;
+
+        // Xóa vật tư cũ khỏi danh sách để chuẩn bị cập nhật
+        inventory.splice(index, 1);
+        localStorage.setItem('inventory', JSON.stringify(inventory));
+        renderInventoryTable();
+        alert('Thông tin vật tư đã được đưa lên form. Vui lòng chỉnh sửa và nhấn "Thêm/Cập nhật kho" để lưu lại.');
+    }
+
+    function loadData() {
+        renderInventoryTable();
+        // Tải và tính toán định lượng
+        document.getElementById('dosage-npk').value = localStorage.getItem('npkDosage') || '150';
+        calculateUsage();
+    }
+
+    function switchView(view) {
+        const dayBtn = document.getElementById('view-day-btn');
+        const monthBtn = document.getElementById('view-month-btn');
+        const usageTitle = document.getElementById('usage-title');
+        
+        const dailyEnergy = 85;
+        const dailyWater = 2400;
+        const dailyNutrientWater = 350;
+
+        if (view === 'day') {
+            dayBtn.classList.add('active');
+            monthBtn.classList.remove('active');
+            usageTitle.textContent = 'Tiêu thụ hôm nay';
+
+            document.getElementById('energy-title').textContent = `Điện năng: ${dailyEnergy} kWh`;
+            document.getElementById('water-title').textContent = `Nước: ${dailyWater} Lít`;
+            document.getElementById('nutrient-water-usage').textContent = `${dailyNutrientWater} Lít`;
+
+            energyChart.data.datasets[0].data = [60, 25];
+            waterChart.data.datasets[0].data = [2250, 150];
+        } else { // month view
+            dayBtn.classList.remove('active');
+            monthBtn.classList.add('active');
+            usageTitle.textContent = 'Tiêu thụ tháng này';
+
+            const monthlyEnergy = dailyEnergy * 30;
+            const monthlyWater = dailyWater * 30;
+            const monthlyNutrientWater = dailyNutrientWater * 30;
+
+            document.getElementById('energy-title').textContent = `Điện năng: ${monthlyEnergy.toLocaleString()} kWh`;
+            document.getElementById('water-title').textContent = `Nước: ${monthlyWater.toLocaleString()} Lít`;
+            document.getElementById('nutrient-water-usage').textContent = `${monthlyNutrientWater.toLocaleString()} Lít`;
+
+            energyChart.data.datasets[0].data = [monthlyEnergy * 0.7, monthlyEnergy * 0.3];
+            waterChart.data.datasets[0].data = [monthlyWater * 0.9, monthlyWater * 0.1];
+        }
+        energyChart.update();
+        waterChart.update();
+        calculateUsage();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        document.getElementById('view-day-btn').addEventListener('click', () => switchView('day'));
+        document.getElementById('view-month-btn').addEventListener('click', () => switchView('month'));
+    });
+
+    // Script cho thanh trạng thái
+    function updateClock() {
+        const timeEl = document.getElementById('current-time');
+        if (timeEl) {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            let formattedDate = now.toLocaleString('vi-VN', options).replace('lúc', ',');
+            timeEl.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+        }
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+<script src="notifications.js"></script>
+
+</body>
+</html>

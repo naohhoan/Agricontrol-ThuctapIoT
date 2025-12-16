@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kinh Tế</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-color: #5a8dee;
+            --secondary-color: #697a8d;
+            --bg-color: #e2e6ea;
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        #wrapper { display: flex; width: 100%; align-items: stretch; min-height: 100vh; }
+        #sidebar-wrapper { min-width: var(--sidebar-width); max-width: var(--sidebar-width); background-color: #2b3442; color: #fff; transition: all 0.3s; display: flex; flex-direction: column; }
+        .sidebar-heading { padding: 1.5rem; font-size: 1.5rem; font-weight: bold; color: #fff; text-align: center; background: rgba(0,0,0,0.1); letter-spacing: 1px; margin-bottom: 1rem; }
+        .list-group-item { background-color: transparent; color: #a3aab5; border: none; padding: 1rem 1.5rem; font-weight: 500; text-decoration: none; }
+        .list-group-item:hover, .list-group-item.active { background-color: rgba(255,255,255,0.05); color: #fff; border-left: 4px solid var(--primary-color); }
+        .list-group-item i { width: 25px; }
+        #page-content-wrapper { width: 100%; display: flex; flex-direction: column; }
+        .top-navbar { background-color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 0.8rem 1.5rem; }
+        .card { border: none; border-radius: 0.5rem; box-shadow: 0 2px 6px 0 rgba(67, 89, 113, 0.12); margin-bottom: 1.5rem; background: #fff; }
+        .card-header { background-color: transparent; border-bottom: 1px solid #d9dee3; padding: 1.2rem 1.5rem; font-weight: 600; color: #566a7f; display: flex; justify-content: space-between; align-items: center; }
+        .card-body { padding: 1.5rem; }
+        .notification-icon { position: relative; cursor: pointer; margin-left: 15px; color: #697a8d; }
+        #notification-badge { position: absolute; top: -5px; right: -5px; background-color: #ff3e1d; color: white; border-radius: 50%; padding: 2px 5px; font-size: 0.65rem; }
+
+        /* Notification Styles */
+        .notification-item { padding: 10px 15px; border-bottom: 1px solid #d9dee3; font-size: 0.9rem; }
+        .notification-item:last-child { border-bottom: none; }
+        .notification-item.active-alert {
+            background-color: #ffe0db;
+            color: #ff3e1d;
+        }
+        .notification-item.resolved {
+            background-color: #e8fadf;
+            color: #71dd37;
+        }
+    </style>
+</head>
+<body>
+
+<div id="wrapper">
+    <!-- Sidebar -->
+    <div id="sidebar-wrapper">
+        <div class="sidebar-heading">AgriControl</div>
+        <div class="list-group list-group-flush">
+            <a href="1_climate.html" class="list-group-item list-group-item-action"><i class="fas fa-temperature-high me-2"></i> Vi Khí Hậu</a>
+            <a href="2_irrigation.html" class="list-group-item list-group-item-action"><i class="fas fa-water me-2"></i> Tưới Tiêu</a>
+            <a href="3_crops.html" class="list-group-item list-group-item-action"><i class="fas fa-seedling me-2"></i> Cây Trồng</a>
+            <a href="4_forecast.html" class="list-group-item list-group-item-action"><i class="fas fa-cloud-sun me-2"></i> Dự Báo</a>
+            <a href="5_resources.html" class="list-group-item list-group-item-action"><i class="fas fa-boxes me-2"></i> Tài Nguyên</a>
+            <a href="6_economics.html" class="list-group-item list-group-item-action active"><i class="fas fa-chart-line me-2"></i> Kinh Tế</a>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div id="page-content-wrapper">
+        <!-- Top Navbar -->
+        <nav class="navbar navbar-expand-lg top-navbar mb-4">
+            <div class="container-fluid">
+                <div class="d-flex align-items-center ms-auto">
+                    <div class="status-item me-3 text-success">
+                        <i class="fas fa-wifi me-1"></i> <span class="d-none d-md-inline">Đã kết nối</span>
+                    </div>
+                    <div id="current-time" class="status-item me-3 text-muted fw-bold small"></div>
+                    <div class="status-item notification-icon" id="notification-bell">
+                        <i class="far fa-bell fa-lg"></i>
+                        <span id="notification-badge">0</span>
+                        <div id="notification-panel" style="display:none; position: absolute; right: 0; top: 30px; background: white; border: 1px solid #ddd; padding: 10px; z-index: 1000; width: 300px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <div class="ms-3">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=5a8dee&color=fff" class="rounded-circle" width="35" height="35" alt="User">
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4">
+            <div class="row">
+            <div class="col-lg-4 mb-4">
+                <div class="card h-100">
+                <div class="card-header">CÀI ĐẶT ĐƠN GIÁ & CHI PHÍ</div>
+                <div class="card-body">
+                <div class="mb-3">
+                    <label for="price-electricity" class="form-label">Đơn giá điện (VNĐ / kWh)</label>
+                    <input type="number" id="price-electricity" class="form-control" value="3500">
+                </div>
+                <div class="mb-3">
+                    <label for="price-water" class="form-label">Đơn giá nước (VNĐ / m³)</label>
+                    <input type="number" id="price-water" class="form-control" value="15000">
+                </div>
+                <button class="btn btn-primary w-100 mb-4" onclick="savePrices()">Lưu Đơn Giá</button>
+
+                <h6 class="mb-3">Thêm chi phí phát sinh khác</h6>
+                <div class="mb-3">
+                    <label for="other-cost-name" class="form-label">Tên chi phí</label>
+                    <input type="text" id="other-cost-name" class="form-control" placeholder="VD: Nhân công, vật tư...">
+                </div>
+                <div class="row">
+                    <div class="col-6 mb-3">
+                        <label for="other-cost-price" class="form-label">Đơn giá (VNĐ)</label>
+                        <input type="number" id="other-cost-price" class="form-control" placeholder="VD: 50000">
+                    </div>
+                    <div class="col-6 mb-3">
+                        <label for="other-cost-quantity" class="form-label">Số lượng</label>
+                        <input type="number" id="other-cost-quantity" class="form-control" placeholder="VD: 10">
+                    </div>
+                </div>
+                <button class="btn btn-primary w-100" onclick="addOtherCost()">Thêm Chi Phí</button>
+                </div>
+                </div>
+            </div>
+
+            <div class="col-lg-8 mb-4">
+                <div class="card h-100">
+                <div class="card-header">
+                    <span id="cost-title">TỔNG QUAN TÀI CHÍNH HÔM NAY</span>
+                     <div>
+                        <button class="btn btn-sm btn-outline-secondary active" id="view-day-btn-cost">Theo Ngày</button>
+                        <button class="btn btn-sm btn-outline-secondary" id="view-month-btn-cost">Theo Tháng</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                <table class="table table-hover">
+                    <tr><th colspan="2">Chi phí phát sinh</th></tr>
+                    <tr><td>- Tiền điện:</td><td id="cost-electricity">0 VNĐ</td></tr>
+                    <tr><td>- Tiền nước:</td><td id="cost-water">0 VNĐ</td></tr>
+                    <tbody id="other-costs-table-body">
+                        <!-- Các chi phí khác sẽ được thêm vào đây -->
+                    </tbody>
+                    <tr class="table-active"><td><strong>- Tổng chi phí:</strong></td><td><strong id="cost-total">0 VNĐ</strong></td></tr>
+                </table>
+                </div>
+                </div>
+            </div>
+
+            <div class="col-12 mb-4">
+                <div class="card">
+                <div class="card-header">BIỂU ĐỒ CHI PHÍ CÁC THÁNG</div>
+                <div class="card-body">
+                <div class="chart-container" style="position: relative; height:250px">
+                    <canvas id="monthlyCostChart"></canvas>
+                </div>
+                </div>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ===== KHỞI TẠO BIỂU ĐỒ =====
+    const monthlyCostChart = new Chart(document.getElementById('monthlyCostChart'), {
+        type: 'line',
+        data: {
+            labels: ['Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'],
+            datasets: [{
+                label: 'Tổng chi phí (triệu VNĐ)',
+                data: [35, 38, 42, 40, 45, 0], // Dữ liệu giả, tháng 12 sẽ được cập nhật
+                borderColor: '#38bdf8',
+                backgroundColor: 'rgba(56, 189, 248, 0.2)',
+                fill: true,
+                tension: 0.4
+            }]
+        },
+        options: {
+            maintainAspectRatio: false,
+            responsive: true,
+            scales: { y: { beginAtZero: true } }
+        }
+    });
+
+    // ===== CÁC HÀM TÍNH TOÁN VÀ HIỂN THỊ =====
+    function savePrices() {
+        const elecPrice = document.getElementById('price-electricity').value;
+        const waterPrice = document.getElementById('price-water').value;
+        localStorage.setItem('priceElectricity', elecPrice);
+        localStorage.setItem('priceWater', waterPrice);
+        alert('Đã lưu đơn giá!');
+        calculateAndDisplayCosts();
+    }
+
+    function addOtherCost() {
+        const name = document.getElementById('other-cost-name').value.trim();
+        const price = parseFloat(document.getElementById('other-cost-price').value);
+        const quantity = parseFloat(document.getElementById('other-cost-quantity').value);
+
+        if (!name || isNaN(price) || isNaN(quantity) || price <= 0 || quantity <= 0) {
+            alert('Vui lòng nhập đầy đủ Tên, Đơn giá và Số lượng hợp lệ!');
+            return;
+        }
+
+        const amount = price * quantity;
+
+        let otherCosts = JSON.parse(localStorage.getItem('otherCostsToday')) || [];
+        otherCosts.push({ name, price, quantity, amount });
+        localStorage.setItem('otherCostsToday', JSON.stringify(otherCosts));
+
+        document.getElementById('other-cost-name').value = '';
+        document.getElementById('other-cost-amount').value = '';
+        calculateAndDisplayCosts();
+    }
+
+    function calculateAndDisplayCosts() {
+        const formatter = new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' });
+
+        // Lấy đơn giá đã lưu
+        const elecPrice = parseFloat(localStorage.getItem('priceElectricity')) || 3500;
+        const waterPrice = parseFloat(localStorage.getItem('priceWater')) || 15000;
+
+        // Lấy lượng tiêu thụ (giả định từ trang Tài nguyên)
+        const elecConsumption = parseFloat(document.getElementById('cost-electricity').dataset.consumption) || 85;
+        const waterConsumption = parseFloat(document.getElementById('cost-water').dataset.consumption) || 2.4;
+
+        // Tính toán chi phí điện, nước
+        const elecCost = elecConsumption * elecPrice; 
+        const waterCost = waterConsumption * waterPrice;
+
+        // Lấy các chi phí khác
+        const otherCosts = JSON.parse(localStorage.getItem('otherCostsToday')) || [];
+        const otherCostsTableBody = document.getElementById('other-costs-table-body');
+        otherCostsTableBody.innerHTML = '';
+        let totalOtherCost = 0;
+        otherCosts.forEach(cost => {
+            const row = otherCostsTableBody.insertRow();
+            const detail = `(${formatter.format(cost.price)} x ${cost.quantity})`;
+            row.innerHTML = `
+                <td>- ${cost.name} <i style="font-size:0.9em; color: #94a3b8;">${detail}</i>:</td>
+                <td>${formatter.format(cost.amount)} <button class="btn btn-sm btn-danger ms-2" style="padding: 0 5px;" onclick="deleteOtherCost(${otherCosts.indexOf(cost)})">Xóa</button></td>
+            `;
+            totalOtherCost += cost.amount;
+        });
+
+        // Tính tổng chi phí
+        const totalCost = elecCost + waterCost + totalOtherCost;
+
+        // Cập nhật giao diện
+        document.getElementById('cost-electricity').textContent = formatter.format(elecCost); 
+        document.getElementById('cost-water').textContent = formatter.format(waterCost); 
+        document.getElementById('cost-total').textContent = formatter.format(totalCost);
+
+        // Cập nhật biểu đồ tháng hiện tại (Tháng 12)
+        if (document.getElementById('view-month-btn-cost').classList.contains('active')) {
+            monthlyCostChart.data.datasets[0].data[new Date().getMonth()] = totalCost / 1000000; // Cập nhật tháng hiện tại
+        } else {
+            monthlyCostChart.data.datasets[0].data[new Date().getDate() - 1] = totalCost; // Cập nhật ngày hiện tại
+        }
+        monthlyCostChart.update();
+    }
+
+    function loadData() {
+        document.getElementById('price-electricity').value = localStorage.getItem('priceElectricity') || 3500;
+        document.getElementById('price-water').value = localStorage.getItem('priceWater') || 15000;
+        calculateAndDisplayCosts();
+    }
+
+    function deleteOtherCost(index) {
+        if (!confirm('Bạn có chắc chắn muốn xóa chi phí này?')) {
+            return;
+        }
+        let otherCosts = JSON.parse(localStorage.getItem('otherCostsToday')) || [];
+        otherCosts.splice(index, 1); // Xóa 1 phần tử tại vị trí index
+        localStorage.setItem('otherCostsToday', JSON.stringify(otherCosts));
+        calculateAndDisplayCosts(); // Vẽ lại bảng và tính toán lại tổng chi phí
+    }
+
+    function switchCostView(view) {
+        const dayBtn = document.getElementById('view-day-btn-cost');
+        const monthBtn = document.getElementById('view-month-btn-cost');
+        const title = document.getElementById('cost-title');
+        const elecCostEl = document.getElementById('cost-electricity');
+        const waterCostEl = document.getElementById('cost-water');
+
+        // Hàm tạo nhãn ngày cho tháng hiện tại
+        const getDaysInMonth = () => {
+            const date = new Date();
+            const days = new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate();
+            return Array.from({ length: days }, (_, i) => i + 1);
+        };
+
+        const dailyElec = 85;
+        const dailyWater = 2.4;
+
+        if (view === 'day') {
+            dayBtn.classList.add('active');
+            monthBtn.classList.remove('active');
+            title.textContent = 'TỔNG QUAN TÀI CHÍNH HÔM NAY';
+            elecCostEl.dataset.consumption = dailyElec;
+            waterCostEl.dataset.consumption = dailyWater;
+
+            // Cập nhật biểu đồ theo ngày
+            monthlyCostChart.data.labels = getDaysInMonth();
+            monthlyCostChart.data.datasets[0].label = 'Tổng chi phí (VNĐ)';
+            // Tạo dữ liệu giả cho các ngày đã qua
+            monthlyCostChart.data.datasets[0].data = getDaysInMonth().map((day, index) => (index < new Date().getDate() -1) ? Math.random() * 1000000 + 500000 : 0);
+
+        } else { // month
+            dayBtn.classList.remove('active');
+            monthBtn.classList.add('active');
+            title.textContent = 'TỔNG QUAN TÀI CHÍNH THÁNG NÀY';
+            elecCostEl.dataset.consumption = dailyElec * 30;
+            waterCostEl.dataset.consumption = dailyWater * 30;
+            // Cập nhật biểu đồ theo tháng
+            monthlyCostChart.data.labels = ['Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+            monthlyCostChart.data.datasets[0].label = 'Tổng chi phí (triệu VNĐ)';
+            monthlyCostChart.data.datasets[0].data = [35, 38, 42, 40, 45, 0];
+        }
+        calculateAndDisplayCosts();
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+        loadData();
+        document.getElementById('view-day-btn-cost').addEventListener('click', () => switchCostView('day'));
+        document.getElementById('view-month-btn-cost').addEventListener('click', () => switchCostView('month'));
+    });
+
+    // Script cho thanh trạng thái
+    function updateClock() {
+        const timeEl = document.getElementById('current-time');
+        if (timeEl) {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            let formattedDate = now.toLocaleString('vi-VN', options).replace('lúc', ',');
+            timeEl.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+        }
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+<script src="notifications.js"></script>
+
+</body>
+</html>

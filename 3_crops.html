@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cây Trồng</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-color: #5a8dee;
+            --secondary-color: #697a8d;
+            --bg-color: #e2e6ea;
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        #wrapper { display: flex; width: 100%; align-items: stretch; min-height: 100vh; }
+        #sidebar-wrapper { min-width: var(--sidebar-width); max-width: var(--sidebar-width); background-color: #2b3442; color: #fff; transition: all 0.3s; display: flex; flex-direction: column; }
+        .sidebar-heading { padding: 1.5rem; font-size: 1.5rem; font-weight: bold; color: #fff; text-align: center; background: rgba(0,0,0,0.1); letter-spacing: 1px; margin-bottom: 1rem; }
+        .list-group-item { background-color: transparent; color: #a3aab5; border: none; padding: 1rem 1.5rem; font-weight: 500; text-decoration: none; }
+        .list-group-item:hover, .list-group-item.active { background-color: rgba(255,255,255,0.05); color: #fff; border-left: 4px solid var(--primary-color); }
+        .list-group-item i { width: 25px; }
+        #page-content-wrapper { width: 100%; display: flex; flex-direction: column; }
+        .top-navbar { background-color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 0.8rem 1.5rem; }
+        .card { border: none; border-radius: 0.5rem; box-shadow: 0 2px 6px 0 rgba(67, 89, 113, 0.12); margin-bottom: 1.5rem; background: #fff; }
+        .card-header { background-color: transparent; border-bottom: 1px solid #d9dee3; padding: 1.2rem 1.5rem; font-weight: 600; color: #566a7f; display: flex; justify-content: space-between; align-items: center; }
+        .card-body { padding: 1.5rem; }
+        .notification-icon { position: relative; cursor: pointer; margin-left: 15px; color: #697a8d; }
+        #notification-badge { position: absolute; top: -5px; right: -5px; background-color: #ff3e1d; color: white; border-radius: 50%; padding: 2px 5px; font-size: 0.65rem; }
+        
+        /* Page Specific */
+        .camera-stream {
+            background-color: #000;
+            border: 1px solid #e2e8f0;
+            aspect-ratio: 16 / 9;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #94a3b8;
+            font-weight: bold;
+            border-radius: 4px;
+            margin-top: 12px;
+        }
+
+        /* Notification Styles */
+        .notification-item { padding: 10px 15px; border-bottom: 1px solid #d9dee3; font-size: 0.9rem; }
+        .notification-item:last-child { border-bottom: none; }
+        .notification-item.active-alert {
+            background-color: #ffe0db;
+            color: #ff3e1d;
+        }
+        .notification-item.resolved {
+            background-color: #e8fadf;
+            color: #71dd37;
+        }
+    </style>
+</head>
+<body>
+
+<div id="wrapper">
+    <!-- Sidebar -->
+    <div id="sidebar-wrapper">
+        <div class="sidebar-heading">AgriControl</div>
+        <div class="list-group list-group-flush">
+            <a href="1_climate.html" class="list-group-item list-group-item-action"><i class="fas fa-temperature-high me-2"></i> Vi Khí Hậu</a>
+            <a href="2_irrigation.html" class="list-group-item list-group-item-action"><i class="fas fa-water me-2"></i> Tưới Tiêu</a>
+            <a href="3_crops.html" class="list-group-item list-group-item-action active"><i class="fas fa-seedling me-2"></i> Cây Trồng</a>
+            <a href="4_forecast.html" class="list-group-item list-group-item-action"><i class="fas fa-cloud-sun me-2"></i> Dự Báo</a>
+            <a href="5_resources.html" class="list-group-item list-group-item-action"><i class="fas fa-boxes me-2"></i> Tài Nguyên</a>
+            <a href="6_economics.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-line me-2"></i> Kinh Tế</a>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div id="page-content-wrapper">
+        <!-- Top Navbar -->
+        <nav class="navbar navbar-expand-lg top-navbar mb-4">
+            <div class="container-fluid">
+                <div class="d-flex align-items-center ms-auto">
+                    <div class="status-item me-3 text-success">
+                        <i class="fas fa-wifi me-1"></i> <span class="d-none d-md-inline">Đã kết nối</span>
+                    </div>
+                    <div id="current-time" class="status-item me-3 text-muted fw-bold small"></div>
+                    <div class="status-item notification-icon" id="notification-bell">
+                        <i class="far fa-bell fa-lg"></i>
+                        <span id="notification-badge">0</span>
+                        <div id="notification-panel" style="display:none; position: absolute; right: 0; top: 30px; background: white; border: 1px solid #ddd; padding: 10px; z-index: 1000; width: 300px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <div class="ms-3">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=5a8dee&color=fff" class="rounded-circle" width="35" height="35" alt="User">
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4">
+            <div class="card">
+            <div class="card-header">CÀI ĐẶT VÀ THEO DÕI CÂY TRỒNG</div>
+            <div class="card-body">
+            <div class="row">
+                <!-- KHU A -->
+                <div class="col-lg-4 mb-4">
+                <div class="card bg-light h-100 border" id="area-A-settings">
+                    <div class="card-header border-bottom">Khu A</div>
+                    <div class="card-body">
+                    <div class="mb-3"><label class="form-label" for="crop-name-A">Tên cây trồng</label><input type="text" class="form-control" id="crop-name-A" value="Rau xà lách"></div>
+                    <div class="mb-3"><label class="form-label" for="stage-A">Giai đoạn phát triển</label><input type="text" class="form-control" id="stage-A" value="Phát triển thân lá"></div>
+                    <h6 class="mt-3 mb-2">Ngưỡng thuận lợi</h6>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small">Nhiệt độ Min (°C)</label><input type="number" class="form-control form-control-sm" id="temp-min-A" value="18"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Nhiệt độ Max (°C)</label><input type="number" class="form-control form-control-sm" id="temp-max-A" value="28"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Độ ẩm đất Min (%)</label><input type="number" class="form-control form-control-sm" id="soil-min-A" value="50"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Độ ẩm đất Max (%)</label><input type="number" class="form-control form-control-sm" id="soil-max-A" value="70"></div>
+                    </div>
+                    <button class="btn btn-primary w-100 mt-3" onclick="saveSettings('A')">Lưu Cài Đặt</button>
+                    <div class="camera-stream">CAMERA KHU A</div>
+                    </div>
+                </div>
+                </div>
+                <!-- KHU B -->
+                <div class="col-lg-4 mb-4">
+                <div class="card bg-light h-100 border" id="area-B-settings">
+                    <div class="card-header border-bottom">Khu B</div>
+                    <div class="card-body">
+                    <div class="mb-3"><label class="form-label" for="crop-name-B">Tên cây trồng</label><input type="text" class="form-control" id="crop-name-B" value="Rau xà lách"></div>
+                    <div class="mb-3"><label class="form-label" for="stage-B">Giai đoạn phát triển</label><input type="text" class="form-control" id="stage-B" value="Phát triển thân lá"></div>
+                    <h6 class="mt-3 mb-2">Ngưỡng thuận lợi</h6>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small">Nhiệt độ Min (°C)</label><input type="number" class="form-control form-control-sm" id="temp-min-B" value="18"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Nhiệt độ Max (°C)</label><input type="number" class="form-control form-control-sm" id="temp-max-B" value="28"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Độ ẩm đất Min (%)</label><input type="number" class="form-control form-control-sm" id="soil-min-B" value="50"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Độ ẩm đất Max (%)</label><input type="number" class="form-control form-control-sm" id="soil-max-B" value="70"></div>
+                    </div>
+                    <button class="btn btn-primary w-100 mt-3" onclick="saveSettings('B')">Lưu Cài Đặt</button>
+                    <div class="camera-stream">CAMERA KHU B</div>
+                    </div>
+                </div>
+                </div>
+                <!-- KHU C -->
+                <div class="col-lg-4 mb-4">
+                <div class="card bg-light h-100 border" id="area-C-settings">
+                    <div class="card-header border-bottom">Khu C</div>
+                    <div class="card-body">
+                    <div class="mb-3"><label class="form-label" for="crop-name-C">Tên cây trồng</label><input type="text" class="form-control" id="crop-name-C" value="Cà chua"></div>
+                    <div class="mb-3"><label class="form-label" for="stage-C">Giai đoạn phát triển</label><input type="text" class="form-control" id="stage-C" value="Ra hoa"></div>
+                    <h6 class="mt-3 mb-2">Ngưỡng thuận lợi</h6>
+                    <div class="row">
+                        <div class="col-6 mb-2"><label class="form-label small">Nhiệt độ Min (°C)</label><input type="number" class="form-control form-control-sm" id="temp-min-C" value="21"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Nhiệt độ Max (°C)</label><input type="number" class="form-control form-control-sm" id="temp-max-C" value="32"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Độ ẩm đất Min (%)</label><input type="number" class="form-control form-control-sm" id="soil-min-C" value="60"></div>
+                        <div class="col-6 mb-2"><label class="form-label small">Độ ẩm đất Max (%)</label><input type="number" class="form-control form-control-sm" id="soil-max-C" value="75"></div>
+                    </div>
+                    <button class="btn btn-primary w-100 mt-3" onclick="saveSettings('C')">Lưu Cài Đặt</button>
+                    <div class="camera-stream">CAMERA KHU C</div>
+                    </div>
+                </div>
+                </div>
+            </div>
+            </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Hàm lưu cài đặt vào localStorage
+    function saveSettings(areaId) {
+        const settings = {
+            cropName: document.getElementById(`crop-name-${areaId}`).value,
+            stage: document.getElementById(`stage-${areaId}`).value,
+            tempMin: document.getElementById(`temp-min-${areaId}`).value,
+            tempMax: document.getElementById(`temp-max-${areaId}`).value,
+            soilMin: document.getElementById(`soil-min-${areaId}`).value,
+            soilMax: document.getElementById(`soil-max-${areaId}`).value,
+        };
+        localStorage.setItem(`cropSettings-khu${areaId}`, JSON.stringify(settings));
+        alert(`Đã lưu cài đặt cho Khu ${areaId}!`);
+    }
+
+    // Hàm tải cài đặt khi mở trang
+    function loadSettings() {
+        const areas = ['A', 'B', 'C'];
+        areas.forEach(areaId => {
+            const savedSettings = localStorage.getItem(`cropSettings-khu${areaId}`);
+            if (savedSettings) {
+                const settings = JSON.parse(savedSettings);
+                document.getElementById(`crop-name-${areaId}`).value = settings.cropName || '';
+                document.getElementById(`stage-${areaId}`).value = settings.stage || '';
+                document.getElementById(`temp-min-${areaId}`).value = settings.tempMin || '';
+                document.getElementById(`temp-max-${areaId}`).value = settings.tempMax || '';
+                document.getElementById(`soil-min-${areaId}`).value = settings.soilMin || '';
+                document.getElementById(`soil-max-${areaId}`).value = settings.soilMax || '';
+            }
+        });
+    }
+
+    // Chạy khi DOM được tải
+    document.addEventListener('DOMContentLoaded', loadSettings);
+
+    // Script cho thanh trạng thái
+    function updateClock() {
+        const timeEl = document.getElementById('current-time');
+        if (timeEl) {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            let formattedDate = now.toLocaleString('vi-VN', options).replace('lúc', ',');
+            timeEl.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+        }
+    }
+    document.body.addEventListener('click', function(event) {
+        const notificationPanel = document.getElementById('notification-panel');
+        const notificationBell = document.getElementById('notification-bell');
+        if (notificationPanel && notificationBell) {
+            if (notificationBell.contains(event.target)) {
+                 notificationPanel.style.display = notificationPanel.style.display === 'block' ? 'none' : 'block';
+            } else if (!notificationPanel.contains(event.target)) {
+                notificationPanel.style.display = 'none';
+            }
+        }
+    });
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+<script src="notifications.js"></script>
+
+</body>
+</html>

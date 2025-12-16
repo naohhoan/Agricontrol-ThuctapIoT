@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tưới Tiêu</title>
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome Icons -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --sidebar-width: 260px;
+            --primary-color: #5a8dee;
+            --secondary-color: #697a8d;
+            --bg-color: #e2e6ea;
+        }
+        body {
+            background-color: var(--bg-color);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+            padding: 0;
+        }
+        #wrapper { display: flex; width: 100%; align-items: stretch; min-height: 100vh; }
+        #sidebar-wrapper { min-width: var(--sidebar-width); max-width: var(--sidebar-width); background-color: #2b3442; color: #fff; transition: all 0.3s; display: flex; flex-direction: column; }
+        .sidebar-heading { padding: 1.5rem; font-size: 1.5rem; font-weight: bold; color: #fff; text-align: center; background: rgba(0,0,0,0.1); letter-spacing: 1px; margin-bottom: 1rem; }
+        .list-group-item { background-color: transparent; color: #a3aab5; border: none; padding: 1rem 1.5rem; font-weight: 500; text-decoration: none; }
+        .list-group-item:hover, .list-group-item.active { background-color: rgba(255,255,255,0.05); color: #fff; border-left: 4px solid var(--primary-color); }
+        .list-group-item i { width: 25px; }
+        #page-content-wrapper { width: 100%; display: flex; flex-direction: column; }
+        .top-navbar { background-color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,0.05); padding: 0.8rem 1.5rem; }
+        .card { border: none; border-radius: 0.5rem; box-shadow: 0 2px 6px 0 rgba(67, 89, 113, 0.12); margin-bottom: 1.5rem; background: #fff; }
+        .card-header { background-color: transparent; border-bottom: 1px solid #d9dee3; padding: 1.2rem 1.5rem; font-weight: 600; color: #566a7f; display: flex; justify-content: space-between; align-items: center; }
+        .card-body { padding: 1.5rem; }
+        .notification-icon { position: relative; cursor: pointer; margin-left: 15px; color: #697a8d; }
+        #notification-badge { position: absolute; top: -5px; right: -5px; background-color: #ff3e1d; color: white; border-radius: 50%; padding: 2px 5px; font-size: 0.65rem; }
+        
+        /* Page Specific */
+        .slider-value {
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Notification Styles */
+        .notification-item { padding: 10px 15px; border-bottom: 1px solid #d9dee3; font-size: 0.9rem; }
+        .notification-item:last-child { border-bottom: none; }
+        .notification-item.active-alert {
+            background-color: #ffe0db;
+            color: #ff3e1d;
+        }
+        .notification-item.resolved {
+            background-color: #e8fadf;
+            color: #71dd37;
+        }
+
+        /* Custom Range Slider */
+        input[type=range]::-webkit-slider-runnable-track {
+            background: #cbd5e1;
+            height: 8px;
+            border-radius: 4px;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            background: var(--primary-color);
+            width: 20px;
+            height: 20px;
+            margin-top: -6px; /* Căn chỉnh thumb vào giữa track */
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+    </style>
+</head>
+<body>
+
+<div id="wrapper">
+    <!-- Sidebar -->
+    <div id="sidebar-wrapper">
+        <div class="sidebar-heading">AgriControl</div>
+        <div class="list-group list-group-flush">
+            <a href="1_climate.html" class="list-group-item list-group-item-action"><i class="fas fa-temperature-high me-2"></i> Vi Khí Hậu</a>
+            <a href="2_irrigation.html" class="list-group-item list-group-item-action active"><i class="fas fa-water me-2"></i> Tưới Tiêu</a>
+            <a href="3_crops.html" class="list-group-item list-group-item-action"><i class="fas fa-seedling me-2"></i> Cây Trồng</a>
+            <a href="4_forecast.html" class="list-group-item list-group-item-action"><i class="fas fa-cloud-sun me-2"></i> Dự Báo</a>
+            <a href="5_resources.html" class="list-group-item list-group-item-action"><i class="fas fa-boxes me-2"></i> Tài Nguyên</a>
+            <a href="6_economics.html" class="list-group-item list-group-item-action"><i class="fas fa-chart-line me-2"></i> Kinh Tế</a>
+        </div>
+    </div>
+
+    <!-- Page Content -->
+    <div id="page-content-wrapper">
+        <!-- Top Navbar -->
+        <nav class="navbar navbar-expand-lg top-navbar mb-4">
+            <div class="container-fluid">
+                <div class="d-flex align-items-center ms-auto">
+                    <div class="status-item me-3 text-success">
+                        <i class="fas fa-wifi me-1"></i> <span class="d-none d-md-inline">Đã kết nối</span>
+                    </div>
+                    <div id="current-time" class="status-item me-3 text-muted fw-bold small"></div>
+                    <div class="status-item notification-icon" id="notification-bell">
+                        <i class="far fa-bell fa-lg"></i>
+                        <span id="notification-badge">0</span>
+                        <div id="notification-panel" style="display:none; position: absolute; right: 0; top: 30px; background: white; border: 1px solid #ddd; padding: 10px; z-index: 1000; width: 300px; box-shadow: 0 5px 15px rgba(0,0,0,0.1);"></div>
+                    </div>
+                    <div class="ms-3">
+                        <img src="https://ui-avatars.com/api/?name=Admin&background=5a8dee&color=fff" class="rounded-circle" width="35" height="35" alt="User">
+                    </div>
+                </div>
+            </div>
+        </nav>
+
+        <div class="container-fluid px-4">
+            <div class="card">
+                <div class="card-header">ĐIỀU KHIỂN TRỰC TIẾP</div>
+                <div class="card-body">
+                    <div class="row">
+                    <!-- KHU A -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card h-100 border">
+                            <div class="card-header border-bottom">Khu A</div>
+                            <div class="card-body">
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới nước</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuA" data-control="water"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới dinh dưỡng</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuA" data-control="nutrient"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Đèn</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuA" data-control="light"></div>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Cửa thông gió: <span class="slider-value">20%</span></label><input type="range" class="form-range" min="0" max="100" value="20" data-area="khuA" data-control="vent" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                                <div class="mb-3"><label class="form-label">Máy sưởi: <span class="slider-value">0%</span></label><input type="range" class="form-range" min="0" max="100" value="0" data-area="khuA" data-control="heater" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- KHU B -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card h-100 border">
+                            <div class="card-header border-bottom">Khu B</div>
+                            <div class="card-body">
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới nước</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked data-area="khuB" data-control="water"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới dinh dưỡng</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuB" data-control="nutrient"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Đèn</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuB" data-control="light"></div>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Cửa thông gió: <span class="slider-value">80%</span></label><input type="range" class="form-range" min="0" max="100" value="80" data-area="khuB" data-control="vent" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                                <div class="mb-3"><label class="form-label">Máy sưởi: <span class="slider-value">10%</span></label><input type="range" class="form-range" min="0" max="100" value="10" data-area="khuB" data-control="heater" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- KHU C -->
+                    <div class="col-lg-4 mb-4">
+                        <div class="card h-100 border">
+                            <div class="card-header border-bottom">Khu C</div>
+                            <div class="card-body">
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới nước</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuC" data-control="water"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới dinh dưỡng</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" checked data-area="khuC" data-control="nutrient"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Đèn</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" data-area="khuC" data-control="light"></div>
+                                </div>
+                                <div class="mb-3"><label class="form-label">Cửa thông gió: <span class="slider-value">40%</span></label><input type="range" class="form-range" min="0" max="100" value="40" data-area="khuC" data-control="vent" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                                <div class="mb-3"><label class="form-label">Máy sưởi: <span class="slider-value">0%</span></label><input type="range" class="form-range" min="0" max="100" value="0" data-area="khuC" data-control="heater" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">LÊN LỊCH TÁC VỤ TỰ ĐỘNG</div>
+                <div class="card-body">
+                    <div class="row">
+                    <!-- CÀI ĐẶT THỜI GIAN & KHU VỰC -->
+                    <div class="col-lg-4 mb-4">
+                        <h6 class="mb-3">Cài đặt Lịch trình</h6>
+                        <div class="mb-3">
+                            <label for="schedule-area" class="form-label">Áp dụng cho Khu vực</label>
+                            <select id="schedule-area" class="form-select">
+                                <option value="Khu A">Khu A</option>
+                                <option value="Khu B">Khu B</option>
+                                <option value="Khu C">Khu C</option>
+                                <option value="Tất cả">Tất cả các khu</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="schedule-start-time" class="form-label">Thời gian Bắt đầu</label>
+                            <input type="datetime-local" id="schedule-start-time" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label for="schedule-end-time" class="form-label">Thời gian Kết thúc</label>
+                            <input type="datetime-local" id="schedule-end-time" class="form-control">
+                        </div>
+                        <div class="mb-3">
+                            <label for="schedule-repeat" class="form-label">Lặp lại</label>
+                            <select id="schedule-repeat" class="form-select">
+                                <option value="none">Không lặp lại</option>
+                                <option value="daily">Hàng ngày</option>
+                                <option value="weekly">Hàng tuần</option>
+                            </select>
+                        </div>
+                         <button class="btn btn-primary w-100" onclick="addSchedule()">Thêm Lịch Trình</button>
+                    </div>
+
+                    <!-- CÀI ĐẶT TRẠNG THÁI THIẾT BỊ -->
+                    <div class="col-lg-8 mb-4">
+                         <h6 class="mb-3">Cài đặt Trạng thái Thiết bị cho Lịch trình</h6>
+                         <div id="schedule-controls" class="row">
+                            <div class="col-md-6">
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới nước</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="schedule-water"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Tưới dinh dưỡng</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="schedule-nutrient"></div>
+                                </div>
+                                <div class="mb-3 d-flex justify-content-between align-items-center">
+                                    <label class="form-label mb-0">Đèn</label>
+                                    <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="schedule-light"></div>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="mb-3"><label class="form-label">Cửa thông gió: <span class="slider-value">0%</span></label><input type="range" class="form-range" min="0" max="100" value="0" id="schedule-vent" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                                <div class="mb-3"><label class="form-label">Máy sưởi: <span class="slider-value">0%</span></label><input type="range" class="form-range" min="0" max="100" value="0" id="schedule-heater" oninput="this.previousElementSibling.querySelector('span').textContent = this.value + '%'"></div>
+                            </div>
+                         </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+             <div class="card">
+                <div class="card-header">DANH SÁCH LỊCH TRÌNH ĐANG HOẠT ĐỘNG</div>
+                <div class="card-body p-0">
+                <ul id="schedule-list" class="list-group list-group-flush" style="max-height: 300px; overflow-y: auto;">
+                    <!-- Lịch trình sẽ được thêm vào đây -->
+                </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function addSchedule() {
+        const area = document.getElementById('schedule-area').value;
+        const startTime = document.getElementById('schedule-start-time').value;
+        const endTime = document.getElementById('schedule-end-time').value;
+        const repeat = document.getElementById('schedule-repeat').value;
+        const list = document.getElementById('schedule-list');
+
+        if (!startTime || !endTime) {
+            alert('Vui lòng chọn đầy đủ thời gian bắt đầu và kết thúc!');
+            return;
+        }
+
+        // Lấy trạng thái các thiết bị từ bảng điều khiển lịch trình
+        const waterState = document.getElementById('schedule-water').checked;
+        const nutrientState = document.getElementById('schedule-nutrient').checked;
+        const lightState = document.getElementById('schedule-light').checked;
+        const ventValue = document.getElementById('schedule-vent').value;
+        const heaterValue = document.getElementById('schedule-heater').value;
+
+        // Tạo một chuỗi mô tả trạng thái
+        let stateDescription = [];
+        stateDescription.push(`Tưới nước: ${waterState ? "BẬT" : "TẮT"}`);
+        stateDescription.push(`Tưới DD: ${nutrientState ? "BẬT" : "TẮT"}`);
+        stateDescription.push(`Đèn: ${lightState ? "BẬT" : "TẮT"}`);
+        if (ventValue > 0) stateDescription.push(`Gió: ${ventValue}%`);
+        if (heaterValue > 0) stateDescription.push(`Sưởi: ${heaterValue}%`);
+
+        if (stateDescription.length === 0) {
+            stateDescription.push("Không có tác vụ nào (TẮT tất cả)");
+        }
+
+        // Định dạng lại thời gian cho dễ đọc
+        const formatDateTime = (dt) => {
+            if (!dt) return '';
+            const d = new Date(dt);
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        const newSchedule = {
+            area: area,
+            startTime: startTime,
+            endTime: endTime,
+            repeat: repeat,
+            description: stateDescription.join(', '),
+            states: { // Lưu trạng thái chi tiết để có thể sửa
+                water: waterState,
+                nutrient: nutrientState,
+                light: lightState,
+                vent: ventValue,
+                heater: heaterValue
+            }
+        };
+
+        // Lưu vào localStorage
+        let schedules = JSON.parse(localStorage.getItem('schedules')) || [];
+        schedules.unshift(newSchedule);
+        localStorage.setItem('schedules', JSON.stringify(schedules));
+
+        // Vẽ lại toàn bộ danh sách
+        loadSchedules();
+    }
+
+    function loadSchedules() {
+        const schedules = JSON.parse(localStorage.getItem('schedules')) || [];
+        const list = document.getElementById('schedule-list');
+        list.innerHTML = ''; // Xóa danh sách cũ
+
+        const formatDateTime = (dt) => {
+            if (!dt) return '';
+            const d = new Date(dt);
+            return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')} ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+        }
+
+        const getRepeatText = (repeat) => {
+            if (repeat === 'daily') return ' (Hàng ngày)';
+            if (repeat === 'weekly') return ' (Hàng tuần)';
+            return '';
+        }
+
+        schedules.forEach((schedule, index) => {
+            const newItem = document.createElement('li');
+            newItem.className = 'list-group-item d-flex justify-content-between align-items-center';
+            const repeatText = getRepeatText(schedule.repeat);
+
+            newItem.innerHTML = `
+                <div style="flex-grow: 1;">
+                    <strong>${schedule.area}</strong> | Từ <strong>${formatDateTime(schedule.startTime)}</strong> đến <strong>${formatDateTime(schedule.endTime)}</strong><span style="color: #38bdf8; font-weight: bold;">${repeatText}</span> <br> <i>${schedule.description}</i>
+                </div>
+                <div style="flex-shrink: 0; margin-left: 10px;">
+                    <button class="btn btn-sm btn-secondary me-1" onclick="editSchedule(${index})">Sửa</button>
+                    <button class="btn btn-sm btn-danger" onclick="deleteSchedule(${index})">Xóa</button>
+                </div>
+            `;
+            list.appendChild(newItem); // Dùng appendChild để giữ đúng thứ tự
+        });
+    }
+
+    function deleteSchedule(index) {
+        if (!confirm('Bạn có chắc chắn muốn xóa lịch trình này?')) {
+            return;
+        }
+        let schedules = JSON.parse(localStorage.getItem('schedules')) || [];
+        schedules.splice(index, 1); // Xóa 1 phần tử tại vị trí index
+        localStorage.setItem('schedules', JSON.stringify(schedules));
+        loadSchedules(); // Tải lại danh sách
+    }
+
+    function editSchedule(index) {
+        let schedules = JSON.parse(localStorage.getItem('schedules')) || [];
+        const scheduleToEdit = schedules[index];
+
+        if (!scheduleToEdit) return;
+
+        // Điền thông tin vào form
+        document.getElementById('schedule-area').value = scheduleToEdit.area;
+        document.getElementById('schedule-start-time').value = scheduleToEdit.startTime;
+        document.getElementById('schedule-end-time').value = scheduleToEdit.endTime;
+        document.getElementById('schedule-repeat').value = scheduleToEdit.repeat || 'none';
+
+        // Điền trạng thái thiết bị
+        const states = scheduleToEdit.states;
+        document.getElementById('schedule-water').checked = states.water;
+        document.getElementById('schedule-nutrient').checked = states.nutrient;
+        document.getElementById('schedule-light').checked = states.light;
+        document.getElementById('schedule-vent').value = states.vent;
+        document.getElementById('schedule-heater').value = states.heater;
+        // Cập nhật text hiển thị cho các thanh trượt
+        document.querySelector('label[for="schedule-vent"] span').textContent = `${states.vent}%`;
+        document.querySelector('label[for="schedule-heater"] span').textContent = `${states.heater}%`;
+
+        // Xóa lịch trình cũ và tải lại danh sách
+        deleteSchedule(index);
+        alert('Thông tin lịch trình đã được đưa lên form. Vui lòng chỉnh sửa và nhấn "Thêm Lịch Trình" để lưu lại.');
+    }
+
+    // Tải lịch trình khi trang được mở
+    document.addEventListener('DOMContentLoaded', loadSchedules);
+
+    // ===== LƯU TRẠNG THÁI ĐIỀU KHIỂN VÀO LOCALSTORAGE =====
+    document.addEventListener('DOMContentLoaded', () => {
+        const controlState = JSON.parse(localStorage.getItem('controlState')) || {};
+
+        // Hàm để cập nhật trạng thái trong localStorage
+        function updateControlState(area, control, value) {
+            if (!controlState[area]) {
+                controlState[area] = {};
+            }
+            controlState[area][control] = value;
+            localStorage.setItem('controlState', JSON.stringify(controlState));
+        }
+
+        // Hàm để tải trạng thái đã lưu và áp dụng vào giao diện
+        function loadControlState() {
+            document.querySelectorAll('input[data-area]').forEach(input => {
+                const area = input.dataset.area;
+                const control = input.dataset.control;
+                
+                if (controlState[area] && controlState[area][control] !== undefined) {
+                    if (input.type === 'checkbox') {
+                        input.checked = controlState[area][control];
+                    } else if (input.type === 'range') {
+                        input.value = controlState[area][control];
+                        // Cập nhật cả text hiển thị giá trị
+                        input.previousElementSibling.querySelector('span').textContent = input.value + '%';
+                    }
+                } else {
+                    // Nếu chưa có trong storage, lưu trạng thái mặc định
+                    const initialValue = (input.type === 'checkbox') ? input.checked : input.value;
+                    updateControlState(area, control, initialValue);
+                }
+            });
+        }
+
+        // Gắn sự kiện 'change' cho tất cả các input điều khiển
+        document.querySelectorAll('input[data-area]').forEach(input => {
+            input.addEventListener('change', (e) => {
+                const value = (e.target.type === 'checkbox') ? e.target.checked : e.target.value;
+                updateControlState(e.target.dataset.area, e.target.dataset.control, value);
+            });
+        });
+
+        // Tải trạng thái khi trang được mở
+        loadControlState();
+    });
+</script>
+<script>
+    function updateClock() {
+        const timeEl = document.getElementById('current-time');
+        if (timeEl) {
+            const now = new Date();
+            const options = { weekday: 'long', year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' };
+            let formattedDate = now.toLocaleString('vi-VN', options).replace('lúc', ',');
+            timeEl.textContent = formattedDate.charAt(0).toUpperCase() + formattedDate.slice(1);
+        }
+    }
+    document.body.addEventListener('click', function(event) {
+        const notificationPanel = document.getElementById('notification-panel');
+        const notificationBell = document.getElementById('notification-bell');
+        if (notificationPanel && notificationBell) {
+            if (notificationBell.contains(event.target)) {
+                 notificationPanel.style.display = notificationPanel.style.display === 'block' ? 'none' : 'block';
+            } else if (!notificationPanel.contains(event.target)) {
+                notificationPanel.style.display = 'none';
+            }
+        }
+    });
+    setInterval(updateClock, 1000);
+    updateClock();
+</script>
+<script src="notifications.js"></script>
+
+</body>
+</html>
